@@ -9,6 +9,7 @@ import type { LineItem, RecurringRule, YearMonth, CreditMarker } from "../../dom
 import { MonthField } from "../components/MonthCal";
 import { MonthGrid } from "../components/MonthGrid";
 import { MonthPanel } from "../components/MonthPanel";
+import { SiteFooter } from "../components/SiteFooter";
 
 export type BoardPageProps = {
   /** Injectable for tests; defaults to the real calendar month. */
@@ -252,6 +253,7 @@ export function BoardPage({
           }}
         />
       </div>
+      <SiteFooter />
     </div>
   );
 }

@@ -36,6 +36,7 @@ import type {
   YearMonth
 } from "../../domain/types";
 import { DateField, DatePicker, CalendarGlyph } from "../components/DateField";
+import { SiteFooter } from "../components/SiteFooter";
 import {
   DeleteRuleDialog,
   type DeleteRuleMonthRow
@@ -1990,6 +1991,7 @@ export function EntriesPage({
           />
         </div>
       ) : null}
+      <SiteFooter />
     </div>
   );
 }

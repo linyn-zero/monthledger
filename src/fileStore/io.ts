@@ -1,4 +1,11 @@
-import { clearFileHandle, ensureReadWritePermission, loadFileHandle, saveFileHandle } from "./handleIdb";
+import {
+  clearFileHandle,
+  ensureReadWritePermission,
+  loadFileHandle,
+  queryReadWritePermission,
+  saveFileHandle
+} from "./handleIdb";
+import { decideHandleRestoreAction } from "./restorePermission";
 import {
   FILE_EXTENSION,
   parseLedgerDocument,
@@ -7,6 +14,11 @@ import {
   type LedgerDocument
 } from "./types";
 import type { UndoLanes } from "../domain/undo";
+
+export type TryRestoreHandleResult =
+  | { status: "ready"; handle: FileSystemFileHandle }
+  | { status: "needs-gesture"; handle: FileSystemFileHandle; fileName: string }
+  | { status: "none" };
 
 const ACCEPT = {
   "application/json": [FILE_EXTENSION]
@@ -95,18 +107,25 @@ export async function pickSaveLedgerFile(
   return handle;
 }
 
-export async function tryRestoreHandle(): Promise<FileSystemFileHandle | null> {
+/**
+ * Boot-time restore: query permission only.
+ * Do not requestPermission here — that needs a user gesture and used to clear the
+ * stored handle on failure, forcing users back to the file gate every visit.
+ */
+export async function tryRestoreHandle(): Promise<TryRestoreHandleResult> {
   const handle = await loadFileHandle();
-  if (!handle) return null;
+  if (!handle) return { status: "none" };
   try {
-    const ok = await ensureReadWritePermission(handle);
-    if (!ok) {
-      await clearFileHandle();
-      return null;
+    const state = await queryReadWritePermission(handle);
+    const action = decideHandleRestoreAction(state);
+    if (action === "ready") return { status: "ready", handle };
+    if (action === "needs-gesture") {
+      return { status: "needs-gesture", handle, fileName: handle.name };
     }
-    return handle;
+    await clearFileHandle();
+    return { status: "none" };
   } catch {
     await clearFileHandle();
-    return null;
+    return { status: "none" };
   }
 }

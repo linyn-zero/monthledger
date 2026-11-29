@@ -1135,14 +1135,29 @@ button.nav-link:hover {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: center;
   box-sizing: border-box;
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
   width: 100%;
-  max-width: 28rem;
+  max-width: none;
   margin-inline: auto;
-  padding: 2rem 1.25rem;
+  padding: 2rem 1.25rem 1.25rem;
   gap: 1rem;
+}
+
+.setup-page__top,
+.setup-page__error,
+.setup-page__form {
+  width: min(28rem, 100%);
+  margin-inline: auto;
+}
+
+.setup-page__top {
+  margin-top: auto;
+}
+
+.setup-page > .site-footer {
+  margin-top: auto;
 }
 
 .setup-page__brand {
@@ -1285,31 +1300,15 @@ button.nav-link:hover {
   min-height: 0;
   padding: 1rem 1.25rem 1.25rem;
   gap: 0.85rem;
-  width: min(56rem, 100%);
+  width: 100%;
   max-width: 100%;
   margin-inline: auto;
   overflow: auto;
 }
 
-.settings-page__columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
-  align-items: start;
-  min-width: 0;
-}
-
-@media (max-width: 40rem) {
-  .settings-page__columns {
-    grid-template-columns: 1fr;
-  }
-}
-
-.settings-page__col {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  min-width: 0;
+.settings-page__layout {
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .settings-page__top {
@@ -1384,6 +1383,12 @@ button.nav-link:hover {
   font-family: var(--font-num);
   font-size: 0.8rem;
   word-break: break-all;
+}
+
+.settings-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .settings-page__submit,
@@ -2163,41 +2168,94 @@ button.nav-link:hover {
   color: var(--ledger-rule);
 }
 
-.settings-page__undo {
+.side-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(16rem, 33%);
+  align-items: stretch;
+  width: 100%;
+  min-height: 0;
+}
+
+.side-layout__showcase {
+  min-width: 0;
+  min-height: 0;
+}
+
+.side-layout__divider {
+  width: 0;
+  border-left: 1px solid color-mix(in srgb, var(--ledger-ink) 18%, transparent);
+  align-self: stretch;
+}
+
+.side-layout__panel {
   display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  font-size: 0.9rem;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  padding-left: 1.25rem;
+  overflow: auto;
 }
 
-.settings-page__undo input {
-  width: 4.2ch;
-  font-family: var(--font-num);
-  font-size: 0.95rem;
+@media (max-width: 40rem) {
+  .side-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .side-layout__showcase {
+    display: none;
+  }
+
+  .side-layout__divider {
+    display: none;
+  }
+
+  .side-layout__panel {
+    padding-left: 0;
+  }
+}
+
+.site-footer {
+  flex: 0 0 auto;
+  margin-top: 0.65rem;
   text-align: center;
-  border: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--ledger-ink) 35%, transparent);
-  background: transparent;
-  color: var(--ledger-ink);
+  padding: 0.15rem 0 0;
 }
 
-.settings-page__hint {
-  margin: 0.2rem 0 0;
-  font-size: 0.8rem;
+.site-footer a {
+  font-family: Georgia, "Noto Serif SC", "Songti SC", serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.05rem;
   color: var(--ledger-rule);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+}
+
+.site-footer a:hover {
+  color: var(--ledger-ink);
 }
 
 .file-gate {
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 2rem;
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 1.25rem;
   background: var(--ledger-bg);
   color: var(--ledger-ink);
   font-family: var(--font-ui);
+  box-sizing: border-box;
+}
+
+.file-gate__layout {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.file-gate__layout .side-layout__panel {
+  justify-content: center;
 }
 
 .file-gate__brand {
@@ -2207,9 +2265,8 @@ button.nav-link:hover {
 }
 
 .file-gate__hint {
-  max-width: 28rem;
   margin: 0;
-  text-align: center;
+  text-align: left;
   color: var(--ledger-rule);
   line-height: 1.5;
 }
@@ -2221,7 +2278,19 @@ button.nav-link:hover {
 
 .file-gate__actions {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 0.75rem;
+  width: 100%;
+}
+
+.file-gate__actions-row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.file-gate__actions-row .file-gate__btn {
+  flex: 1;
 }
 
 .file-gate__btn {
@@ -2231,6 +2300,22 @@ button.nav-link:hover {
   background: var(--ledger-paper);
   color: var(--ledger-ink);
   cursor: pointer;
+}
+
+.file-gate__btn--resume {
+  width: 100%;
+  box-sizing: border-box;
+  border-color: var(--ledger-ink);
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-gate__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .app-toast {
