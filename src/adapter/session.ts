@@ -3,7 +3,6 @@ import type { MonthSnapshot } from "../domain/formulas";
 import type {
   CreditDirection,
   CreditMarker,
-  HoldItem,
   LedgerMeta,
   LineItem,
   RecurringRule,
@@ -25,7 +24,7 @@ export type LedgerApi = {
   getOverview: (
     fromMonth: string,
     monthCount: number
-  ) => Promise<{ meta: LedgerMeta; months: MonthSnapshot[]; holds: HoldItem[] }>;
+  ) => Promise<{ meta: LedgerMeta; months: MonthSnapshot[] }>;
   confirmItem: (id: string, actualCents: number) => Promise<void>;
   unconfirmItem: (id: string) => Promise<void>;
   updateExpectedDate: (id: string, expectedDate: string | null) => Promise<void>;
@@ -50,7 +49,6 @@ export type LedgerApi = {
   deleteLine: (id: string) => Promise<void>;
   saveCredit: (marker: CreditMarker) => Promise<void>;
   updateSpreadDaily: (id: string, spreadDaily: boolean | null) => Promise<void>;
-  mergeHold: (holdId: string, month: string) => Promise<void>;
   listRules: () => Promise<RecurringRule[]>;
   listRuleDeleteMonths: (ruleId: string) => Promise<RuleDeleteMonth[]>;
   saveRule: (rule: RecurringRule) => Promise<void>;
@@ -60,7 +58,6 @@ export type LedgerApi = {
   exportCsv: () => Promise<{
     overview: string;
     items: string;
-    holds: string;
     rules: string;
   }>;
   exportCsvToDir: () => Promise<{
@@ -68,7 +65,6 @@ export type LedgerApi = {
     cancelled?: boolean;
     dir?: string;
   }>;
-  saveSettings: (settings: { notifyEnabled: boolean }) => Promise<void>;
   saveUndoLimit: (limit: number) => Promise<void>;
   undo: () => Promise<boolean>;
   redo: () => Promise<boolean>;
@@ -200,7 +196,6 @@ export class LedgerSession {
       deleteLine: async (id) => svc.deleteLine(id),
       saveCredit: async (m) => svc.saveCredit(m),
       updateSpreadDaily: async (id, s) => svc.updateSpreadDaily(id, s),
-      mergeHold: async (id, m) => svc.mergeHold(id, m),
       listRules: async () => svc.listRules(),
       listRuleDeleteMonths: async (id) => svc.listRuleDeleteMonths(id),
       saveRule: async (r) => svc.saveRule(r),
@@ -219,8 +214,6 @@ export class LedgerSession {
             csv.overview,
             "\n# items\n",
             csv.items,
-            "\n# holds\n",
-            csv.holds,
             "\n# rules\n",
             csv.rules
           ],
@@ -234,7 +227,6 @@ export class LedgerSession {
         URL.revokeObjectURL(url);
         return { ok: true };
       },
-      saveSettings: async (s) => svc.saveSettings(s),
       saveUndoLimit: async () => undefined,
       undo: async () => svc.undo(),
       redo: async () => svc.redo(),

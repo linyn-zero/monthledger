@@ -8,7 +8,6 @@ import {
   createCredit,
   deleteCredit,
   generateRuleLines,
-  mergeHold,
   overrideExpectedDate,
   overrideItemName,
   overridePlannedAmount,
@@ -16,14 +15,13 @@ import {
 } from "../../src/domain/commands";
 import { buildOverview } from "../../src/domain/formulas";
 import { yuanToCents } from "../../src/domain/money";
-import type { HoldItem, LedgerMeta, LineItem, RecurringRule } from "../../src/domain/types";
+import type { LedgerMeta, LineItem, RecurringRule } from "../../src/domain/types";
 
 const meta: LedgerMeta = {
   startMonth: "2026-09",
   openingCashCents: yuanToCents(4300),
   openingDebtCents: 0,
-  largeThresholdCents: yuanToCents(500),
-  notifyEnabled: true
+  largeThresholdCents: yuanToCents(500)
 };
 
 it("uses typed actual amount not planned amount", () => {
@@ -66,25 +64,6 @@ it("unconfirm clears actual and returns to planned", () => {
   const pending = unconfirmItem(lab);
   expect(pending.status).toBe("pending");
   expect(pending.actualCents).toBeNull();
-});
-
-it("merging a hold creates a month line and stops excluding it", () => {
-  const hold: HoldItem = {
-    id: "h1",
-    name: "出差报销",
-    kind: "income",
-    amountCents: yuanToCents(3000),
-    note: "",
-    mergedIntoMonth: null
-  };
-  const { hold: merged, item } = mergeHold(hold, "2026-09", "line-h1");
-  expect(merged.mergedIntoMonth).toBe("2026-09");
-  expect(item.month).toBe("2026-09");
-  expect(item.source).toBe("hold");
-  expect(item.holdId).toBe("h1");
-  expect(item.status).toBe("pending");
-  const [sep] = buildOverview(meta, [item], "2026-09", 1);
-  expect(sep.closingCents).toBe(yuanToCents(4300 + 3000));
 });
 
 it("does not overwrite confirmed or user-overridden rule lines", () => {

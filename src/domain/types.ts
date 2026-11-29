@@ -14,7 +14,6 @@ export type LedgerMeta = {
   openingCashCents: number;
   openingDebtCents: number;
   largeThresholdCents: number;
-  notifyEnabled: boolean;
   /** Kept writes in the undo stack. Default 40; settings clamp 10–200. */
   undoLimit?: number;
 };
@@ -54,15 +53,6 @@ export type LineItem = {
   creditRole: CreditRole | null;
   /** null means follow the cashflow rule default. */
   spreadDaily: boolean | null;
-};
-
-export type HoldItem = {
-  id: string;
-  name: string;
-  kind: Kind;
-  amountCents: number;
-  note: string;
-  mergedIntoMonth: YearMonth | null;
 };
 
 /** Month row for selective rule delete dialog. */

@@ -30,7 +30,10 @@ html,
 body,
 #root {
   height: 100%;
+  width: 100%;
   margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .app-page {
@@ -104,6 +107,21 @@ body {
   text-decoration: none;
 }
 
+.nav-link--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0;
+  line-height: 0;
+  padding: 0.15rem;
+}
+
+.nav-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  display: block;
+}
+
 .nav-link.is-current {
   color: var(--ledger-ink);
   font-weight: 500;
@@ -170,78 +188,6 @@ button.nav-link:hover {
 .board-page__shift:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.hold-bar {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0;
-  background: transparent;
-  border: none;
-  flex-shrink: 0;
-}
-
-.hold-bar__label {
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
-  text-transform: none;
-  color: var(--ledger-rule);
-  flex-shrink: 0;
-}
-
-.hold-bar__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.hold-bar__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-}
-
-.hold-bar__amount {
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
-}
-
-.hold-bar__note {
-  color: var(--ledger-rule);
-  font-size: 0.8rem;
-}
-
-.hold-bar__empty {
-  color: var(--ledger-rule);
-  font-size: 0.85rem;
-}
-
-.hold-bar__month {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.75rem;
-  color: var(--ledger-rule);
-}
-
-.hold-bar__month select,
-.hold-bar__confirm {
-  font: inherit;
-  font-size: 0.75rem;
-  color: var(--ledger-ink);
-  border: 1px solid color-mix(in srgb, var(--ledger-ink) 35%, transparent);
-  background: color-mix(in srgb, var(--ledger-paper) 88%, var(--ledger-ink));
-  padding: 0.15rem 0.3rem;
-}
-
-.hold-bar__confirm {
-  background: transparent;
-  cursor: pointer;
 }
 
 .month-grid-wrap {
@@ -1188,10 +1134,15 @@ button.nav-link:hover {
 .setup-page {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  box-sizing: border-box;
   min-height: 100%;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
   padding: 2rem 1.25rem;
   gap: 1rem;
-  max-width: 28rem;
 }
 
 .setup-page__brand {
@@ -1402,11 +1353,6 @@ button.nav-link:hover {
   background: var(--ledger-paper);
   border: 1px solid color-mix(in srgb, var(--ledger-ink) 14%, transparent);
   padding: 1rem 1.1rem 1.15rem;
-}
-
-.settings-page__holds .hold-bar {
-  flex-direction: column;
-  gap: 0.5rem;
 }
 
 .settings-page__form label {

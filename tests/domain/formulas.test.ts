@@ -12,8 +12,7 @@ const meta: LedgerMeta = {
   startMonth: "2026-09",
   openingCashCents: yuanToCents(4300),
   openingDebtCents: yuanToCents(4000),
-  largeThresholdCents: yuanToCents(500),
-  notifyEnabled: true
+  largeThresholdCents: yuanToCents(500)
 };
 
 function item(partial: Partial<LineItem> & Pick<LineItem, "id" | "month" | "name" | "kind" | "plannedCents">): LineItem {

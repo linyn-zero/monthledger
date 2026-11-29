@@ -80,7 +80,7 @@ export async function pickOpenLedgerFile(): Promise<FileSystemFileHandle> {
 }
 
 export async function pickSaveLedgerFile(
-  suggestedName = `ledger${FILE_EXTENSION}`
+  suggestedName = `default${FILE_EXTENSION}`
 ): Promise<FileSystemFileHandle> {
   if (!supportsFileSystemAccess()) {
     throw new Error(fileSystemAccessUnavailableReason());

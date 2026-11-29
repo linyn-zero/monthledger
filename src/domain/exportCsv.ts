@@ -1,7 +1,6 @@
 import { addMonths, compareYearMonth } from "./calendar";
 import type { MonthSnapshot } from "./formulas";
 import type {
-  HoldItem,
   LedgerMeta,
   LineItem,
   RecurringRule,
@@ -61,9 +60,8 @@ export function exportLedgerCsv(
   _meta: LedgerMeta,
   months: MonthSnapshot[],
   items: LineItem[],
-  holds: HoldItem[],
   rules: RecurringRule[]
-): { overview: string; items: string; holds: string; rules: string } {
+): { overview: string; items: string; rules: string } {
   const overview = toCsv("月份,月初,月底预计,月内最低,负债,应收", months.map((m) => [
     m.month,
     yuanFromCents(m.openingCents),
@@ -87,14 +85,6 @@ export function exportLedgerCsv(
     ])
   );
 
-  const holdsCsv = toCsv("名称,方向,金额,备注,并入月份", holds.map((hold) => [
-    hold.name,
-    kindLabel(hold.kind),
-    yuanFromCents(hold.amountCents),
-    hold.note,
-    hold.mergedIntoMonth ?? ""
-  ]));
-
   const rulesCsv = toCsv("名称,方向,金额,周期,起始月,结束月,启用", rules.map((rule) => [
     rule.name,
     kindLabel(rule.kind),
@@ -108,7 +98,6 @@ export function exportLedgerCsv(
   return {
     overview,
     items: itemsCsv,
-    holds: holdsCsv,
     rules: rulesCsv
   };
 }

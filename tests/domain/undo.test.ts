@@ -15,12 +15,10 @@ const snap = (n: number): LedgerSnapshot => ({
     openingCashCents: n,
     openingDebtCents: 0,
     largeThresholdCents: 0,
-    notifyEnabled: true,
     undoLimit: 40
   },
   items: [],
   rules: [],
-  holds: [],
   markers: []
 });
 

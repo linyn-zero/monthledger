@@ -24,6 +24,7 @@ dist-ssr
 *.sw?
 
 # Local ledger files
+*.ledger.json
 *.monthledger
 *.monthledger.json
 *.sqlite

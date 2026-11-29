@@ -1,13 +1,12 @@
 import { adoptOpeningDebt } from "./credit";
 import { generateRuleLines } from "./commands";
 import { yuanToCents } from "./money";
-import type { CreditMarker, HoldItem, LedgerMeta, LineItem, RecurringRule } from "./types";
+import type { CreditMarker, LedgerMeta, LineItem, RecurringRule } from "./types";
 
 export type SeedState = {
   meta: LedgerMeta;
   rules: RecurringRule[];
   items: LineItem[];
-  holds: HoldItem[];
   markers: CreditMarker[];
 };
 
@@ -17,7 +16,6 @@ export function buildSeedState(): SeedState {
     openingCashCents: 430000,
     openingDebtCents: 400000,
     largeThresholdCents: 50000,
-    notifyEnabled: true,
     undoLimit: 40
   };
 
@@ -156,30 +154,10 @@ export function buildSeedState(): SeedState {
     newLineId: "loan-parents"
   });
 
-  const holds: HoldItem[] = [
-    {
-      id: "hold-reimburse",
-      name: "出差报销",
-      kind: "income",
-      amountCents: yuanToCents(3000),
-      note: "",
-      mergedIntoMonth: null
-    },
-    {
-      id: "hold-scholarship",
-      name: "奖学金",
-      kind: "income",
-      amountCents: yuanToCents(8000),
-      note: "还款",
-      mergedIntoMonth: null
-    }
-  ];
-
   return {
     meta: adopted.meta,
     rules: adopted.rules,
     items: adopted.items,
-    holds,
     markers: adopted.markers
   };
 }

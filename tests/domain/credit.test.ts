@@ -97,7 +97,6 @@ describe("credit", () => {
       openingCashCents: 430_000,
       openingDebtCents: 400_000,
       largeThresholdCents: 50_000,
-      notifyEnabled: true
     };
     const oldRepay: LineItem = {
       id: "old",

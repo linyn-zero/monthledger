@@ -1,6 +1,5 @@
 import type {
   CreditMarker,
-  HoldItem,
   LedgerMeta,
   LineItem,
   RecurringRule
@@ -14,7 +13,6 @@ export type LedgerSnapshot = {
   meta: LedgerMeta;
   items: LineItem[];
   rules: RecurringRule[];
-  holds: HoldItem[];
   markers: CreditMarker[];
 };
 

@@ -27,6 +27,50 @@ function currentYearMonth(): YearMonth {
   return shanghaiYearMonth();
 }
 
+function UndoIcon() {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M7 9.5 3.5 6 7 2.5"
+      />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        d="M4 6h8.5a6.5 6.5 0 1 1 0 13H8"
+      />
+    </svg>
+  );
+}
+
+function RedoIcon() {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M17 9.5 20.5 6 17 2.5"
+      />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        d="M20 6H11.5a6.5 6.5 0 1 0 0 13H16"
+      />
+    </svg>
+  );
+}
+
 /** 12-column window start: today−5, never before ledger startMonth. */
 export function resolveBoardFromMonth(
   todayMonth: YearMonth,
@@ -148,13 +192,25 @@ export function BoardPage({
         </div>
         <nav className="board-page__nav">
           {onUndo ? (
-            <button type="button" className="nav-link" onClick={onUndo}>
-              回撤
+            <button
+              type="button"
+              className="nav-link nav-link--icon"
+              onClick={onUndo}
+              title="回撤"
+              aria-label="回撤"
+            >
+              <UndoIcon />
             </button>
           ) : null}
           {onRedo ? (
-            <button type="button" className="nav-link" onClick={onRedo}>
-              反回撤
+            <button
+              type="button"
+              className="nav-link nav-link--icon"
+              onClick={onRedo}
+              title="反回撤"
+              aria-label="反回撤"
+            >
+              <RedoIcon />
             </button>
           ) : null}
           {onOpenSettings ? (

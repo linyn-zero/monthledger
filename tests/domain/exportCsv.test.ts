@@ -6,7 +6,6 @@ import {
 } from "../../src/domain/exportCsv";
 import { buildOverview } from "../../src/domain/formulas";
 import type {
-  HoldItem,
   LedgerMeta,
   LineItem,
   RecurringRule
@@ -16,8 +15,7 @@ const meta: LedgerMeta = {
   startMonth: "2026-09",
   openingCashCents: 430000,
   openingDebtCents: 400000,
-  largeThresholdCents: 50000,
-  notifyEnabled: true
+  largeThresholdCents: 50000
 };
 
 const items: LineItem[] = [
@@ -33,7 +31,10 @@ const items: LineItem[] = [
     source: "manual",
     ruleId: null,
     holdId: null,
-    userOverridden: false
+    userOverridden: false,
+    creditId: null,
+    creditRole: null,
+    spreadDaily: null
   },
   {
     id: "i2",
@@ -47,18 +48,10 @@ const items: LineItem[] = [
     source: "rule",
     ruleId: "rule-rent",
     holdId: null,
-    userOverridden: false
-  }
-];
-
-const holds: HoldItem[] = [
-  {
-    id: "h1",
-    name: "出差报销",
-    kind: "income",
-    amountCents: 300000,
-    note: "备注,含逗号",
-    mergedIntoMonth: null
+    userOverridden: false,
+    creditId: null,
+    creditRole: null,
+    spreadDaily: null
   }
 ];
 
@@ -71,37 +64,35 @@ const rules: RecurringRule[] = [
     schedule: { type: "day_of_month", day: 5 },
     startMonth: "2026-09",
     endMonth: null,
-    enabled: true
+    enabled: true,
+    spreadDaily: false
   }
 ];
 
 describe("exportLedgerCsv", () => {
   it("overview csv starts with BOM and header", () => {
     const months = buildOverview(meta, items, "2026-09", 12);
-    const csv = exportLedgerCsv(meta, months, items, holds, rules);
+    const csv = exportLedgerCsv(meta, months, items, rules);
     expect(csv.overview.startsWith("\uFEFF")).toBe(true);
     expect(csv.overview).toContain("月份,月初,月底预计,月内最低,负债,应收");
   });
 
   it("puts BOM on every csv and writes amounts in yuan not cents", () => {
     const months = buildOverview(meta, items, "2026-09", 1);
-    const csv = exportLedgerCsv(meta, months, items, holds, rules);
+    const csv = exportLedgerCsv(meta, months, items, rules);
     expect(csv.items.startsWith("\uFEFF")).toBe(true);
-    expect(csv.holds.startsWith("\uFEFF")).toBe(true);
     expect(csv.rules.startsWith("\uFEFF")).toBe(true);
     expect(csv.overview).toContain("2026-09,4300,");
     expect(csv.overview).not.toContain("430000");
     expect(csv.items).toContain("4000");
     expect(csv.items).not.toContain("400000");
-    expect(csv.holds).toContain("3000");
     expect(csv.rules).toContain("1500");
   });
 
   it("escapes fields that contain commas or quotes", () => {
     const months = buildOverview(meta, items, "2026-09", 1);
-    const csv = exportLedgerCsv(meta, months, items, holds, rules);
+    const csv = exportLedgerCsv(meta, months, items, rules);
     expect(csv.items).toContain('"房租,市区"');
-    expect(csv.holds).toContain('"备注,含逗号"');
   });
 });
 

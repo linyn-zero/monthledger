@@ -1,24 +1,13 @@
 ﻿import { useEffect, useRef, useState } from "react";
-import {
-  compareYearMonth,
-  holdMonthOptions,
-  shanghaiCalendarDate
-} from "../../domain/calendar";
 import { formatYuanFromCents, yuanToCents } from "../../domain/money";
-import type { HoldItem, LedgerMeta, YearMonth } from "../../domain/types";
-import { HoldBar } from "../components/HoldBar";
+import type { LedgerMeta } from "../../domain/types";
 
 export type SettingsPageProps = {
   onBack: () => void;
   onOpenEntries?: () => void;
-  todayMonth?: YearMonth;
   reloadNonce?: number;
   onLedgerMutated?: () => void;
 };
-
-function currentYearMonth(): YearMonth {
-  return shanghaiCalendarDate().slice(0, 7);
-}
 
 function parseYuan(raw: string): number | null {
   const cleaned = raw.replace(/,/g, "").trim();
@@ -31,37 +20,28 @@ function parseYuan(raw: string): number | null {
 export function SettingsPage({
   onBack,
   onOpenEntries,
-  todayMonth,
   reloadNonce,
   onLedgerMutated
 }: SettingsPageProps) {
   const [dbPath, setDbPath] = useState("");
   const [openingCents, setOpeningCents] = useState<number | null>(null);
   const [openingYuan, setOpeningYuan] = useState("");
-  const [holds, setHolds] = useState<HoldItem[]>([]);
-  const [holdMonths, setHoldMonths] = useState<YearMonth[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
   const skipOpeningBlurRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       try {
-        const today = todayMonth ?? currentYearMonth();
         const [meta, path]: [LedgerMeta, string] = await Promise.all([
           window.ledgerApi.getMeta(),
           window.ledgerApi.dbPath()
         ]);
-        const count = Math.max(1, compareYearMonth(today, meta.startMonth) + 1);
-        const overview = await window.ledgerApi.getOverview(meta.startMonth, count);
         if (cancelled) return;
         setOpeningCents(meta.openingCashCents);
         setOpeningYuan(formatYuanFromCents(meta.openingCashCents));
         setDbPath(path);
-        setHolds(overview.holds);
-        setHoldMonths(holdMonthOptions(meta.startMonth, today, today));
         setError(null);
       } catch (err) {
         if (!cancelled) {
@@ -73,7 +53,7 @@ export function SettingsPage({
     return () => {
       cancelled = true;
     };
-  }, [reloadToken, reloadNonce, todayMonth]);
+  }, [reloadNonce]);
 
   async function saveOpening() {
     const cents = parseYuan(openingYuan);
@@ -133,25 +113,6 @@ export function SettingsPage({
 
       <div className="settings-page__columns">
         <div className="settings-page__col settings-page__col--primary">
-          <section className="settings-page__panel settings-page__holds">
-            <HoldBar
-              holds={holds}
-              months={holdMonths}
-              onMergeHold={(holdId, month) => {
-                void window.ledgerApi
-                  .mergeHold(holdId, month)
-                  .then(() => {
-                    setError(null);
-                    setReloadToken((n) => n + 1);
-                    onLedgerMutated?.();
-                  })
-                  .catch((err) => {
-                    setError(err instanceof Error ? err.message : String(err));
-                  });
-              }}
-            />
-          </section>
-
           <form
             className="settings-page__form"
             onSubmit={(e) => {

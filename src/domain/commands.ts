@@ -3,7 +3,6 @@ import { creditLineKind, partyEmptyError } from "./credit";
 import type {
   CreditDirection,
   CreditMarker,
-  HoldItem,
   Kind,
   LineItem,
   RecurringRule,
@@ -308,29 +307,3 @@ export function addPendingLine(input: ManualLineInput): LineItem {
   };
 }
 
-export function mergeHold(
-  hold: HoldItem,
-  month: YearMonth,
-  id: string
-): { hold: HoldItem; item: LineItem } {
-  return {
-    hold: { ...hold, mergedIntoMonth: month },
-    item: {
-      id,
-      month,
-      name: hold.name,
-      kind: hold.kind,
-      plannedCents: hold.amountCents,
-      actualCents: null,
-      expectedDate: null,
-      status: "pending",
-      source: "hold",
-      ruleId: null,
-      holdId: hold.id,
-      userOverridden: false,
-      creditId: null,
-      creditRole: null,
-      spreadDaily: null
-    }
-  };
-}

@@ -5,9 +5,9 @@
 
 ## 1. 目标
 
-将「收支台账」以 **Chrome/Edge 纯静态 Web** 交付：访客打开 GitHub Pages 即可用；账本只存在本机 `.monthledger`；无账号、无云端同步、无服务器。
+将「收支台账」以 **Chrome/Edge 纯静态 Web** 交付：访客打开 GitHub Pages 即可用；账本只存在本机 `.ledger.json`；无账号、无云端同步、无服务器。
 
-产品界面名仍为 **收支台账**；仓库与文件格式名为 **monthledger** / **`.monthledger`**（内容为 JSON；Chromium `showSaveFilePicker` 要求扩展名 ≤16 字符，故不用 `.monthledger.json`）。
+产品界面名仍为 **收支台账**；仓库名为 **monthledger**；账本文件扩展名为 **`.ledger.json`**。
 
 ## 2. 非目标
 
@@ -17,14 +17,22 @@
 - 线上演示种子账本 / `SHOUZHI_SEED`
 - 修改首页仓 `linyn-zero/linyn-zero`（外链由作者自行添加）
 - 从旧 SQLite 一键迁移（二期可选）
+- **挂账**（`hold_item` / 设置页并入月份）
+- **系统通知**（当天到期提醒；无托盘、无浏览器推送）
 
-产品功能边界仍对齐桌面规格 [收支台账 cashflow-board](../../../个人财务管理/docs/superpowers/specs/2026-09-16-cashflow-board-design.md) 的做/不做（不做 AI、银行导入、多账本等）。本仓不依赖该相对路径运行。
+产品功能边界对齐本仓已同步的产品规格（做/不做、信贷等）：
+
+- [2026-09-16-cashflow-board-design.md](2026-09-16-cashflow-board-design.md)
+- [2026-10-10-entry-types-design.md](2026-10-10-entry-types-design.md)
+- [2026-10-10-entries-management-design.md](2026-10-10-entries-management-design.md)
+
+本文只规定 **Web 运行时**（分层、`.ledger.json`、无云、无 Electron）；与上述规格冲突时，以「运行时 / 持久化」相关条款以本文为准，产品语义以 cashflow / 条目规格为准。
 
 ## 3. 架构
 
 ```
 ui (React) → adapter → domain（纯计算）
-                ↘ fileStore → 本机 .monthledger
+                ↘ fileStore → 本机 .ledger.json
                      ↕ IndexedDB 存 FileSystemFileHandle（刷新恢复）
 ```
 
@@ -40,7 +48,9 @@ ui (React) → adapter → domain（纯计算）
 顶层：
 
 - `schemaVersion`: `1`
-- 正文：`meta`, `rules`, `items`, `holds`, `markers`（与桌面 `LedgerState` 对等）
+- 正文：`meta`, `rules`, `items`, `markers`（与桌面 `LedgerState` 对等，**不含** `holds`）
+- 读旧文件时若存在 `holds` 字段：**静默丢弃**，不写回
+- 读旧 `meta.notify_enabled`：**剥离**，不写回
 - `undo`: `{ past, future }`，各为完整快照数组，**合计可回撤深度上限 10**（`past` 最多 10；新编辑清空 `future`）
 
 `meta` **不**再暴露可配置 `undoLimit`（常量 10）。金额整数分；日历 Asia/Shanghai。

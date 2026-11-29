@@ -52,14 +52,3 @@ export function monthsInclusive(from: YearMonth, to: YearMonth): YearMonth[] {
   return months;
 }
 
-/** Hold-bar months: startMonth through max(today+12, window end). */
-export function holdMonthOptions(
-  startMonth: YearMonth,
-  todayMonth: YearMonth,
-  windowEndMonth: YearMonth
-): YearMonth[] {
-  const horizon = addMonths(todayMonth, 12);
-  const end =
-    compareYearMonth(windowEndMonth, horizon) > 0 ? windowEndMonth : horizon;
-  return monthsInclusive(startMonth, end);
-}

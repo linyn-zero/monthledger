@@ -43,8 +43,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
         startMonth: startMonth as YearMonth,
         openingCashCents: yuanToCents(cash),
         openingDebtCents: yuanToCents(debt),
-        largeThresholdCents: 50000,
-        notifyEnabled: true
+        largeThresholdCents: 50000
       });
       setError(null);
       onComplete();

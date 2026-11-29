@@ -21,7 +21,6 @@ import {
   createCredit,
   deleteCredit,
   generateRuleLines,
-  mergeHold as mergeHoldIntoMonth,
   overrideExpectedDate,
   overrideItemName,
   overrideSpreadDaily,
@@ -31,11 +30,15 @@ import {
 } from "../domain/commands";
 import { exportLedgerCsv, exportMonthWindow } from "../domain/exportCsv";
 import { buildOverview, type MonthSnapshot } from "../domain/formulas";
-import { pushUndo, redo as redoLanes, undo as undoLanes } from "../domain/undo";
+import {
+  pushUndo,
+  redo as redoLanes,
+  undo as undoLanes,
+  type LedgerSnapshot
+} from "../domain/undo";
 import type {
   CreditDirection,
   CreditMarker,
-  HoldItem,
   LedgerMeta,
   LineItem,
   RecurringRule,
@@ -50,7 +53,6 @@ import type { UndoLanes } from "../domain/undo";
 export type OverviewPayload = {
   meta: LedgerMeta;
   months: MonthSnapshot[];
-  holds: HoldItem[];
 };
 
 function expectedDateForSchedule(month: YearMonth, schedule: Schedule): string | null {
@@ -111,8 +113,7 @@ export class WebService {
         monthCount,
         this.repo.listRules(),
         this.repo.listCredits()
-      ),
-      holds: this.repo.listHolds()
+      )
     };
   }
 
@@ -179,22 +180,6 @@ export class WebService {
         }
         for (const item of after) this.repo.upsertItem(item);
         this.repo.deleteCredit(creditId);
-      });
-    });
-  }
-
-  mergeHold(holdId: string, month: string): void {
-    this.withUndo(() => {
-      const hold = this.repo.listHolds().find((h) => h.id === holdId);
-      if (!hold) throw new Error(`hold not found: ${holdId}`);
-      const { hold: updated, item } = mergeHoldIntoMonth(
-        hold,
-        month as YearMonth,
-        this.nextId()
-      );
-      this.repo.runInTransaction(() => {
-        this.repo.upsertHold(updated);
-        this.repo.upsertItem(item);
       });
     });
   }
@@ -322,27 +307,15 @@ export class WebService {
     openingCashCents: number;
     openingDebtCents: number;
     largeThresholdCents?: number;
-    notifyEnabled?: boolean;
   }): void {
     this.repo.saveMeta({
       startMonth: meta.startMonth,
       openingCashCents: meta.openingCashCents,
       openingDebtCents: meta.openingDebtCents,
-      largeThresholdCents: meta.largeThresholdCents ?? 50000,
-      notifyEnabled: meta.notifyEnabled ?? true
+      largeThresholdCents: meta.largeThresholdCents ?? 50000
     });
     this.adoptStoredOpeningDebt();
     this.schedulePersist();
-  }
-
-  saveSettings(settings: { notifyEnabled: boolean }): void {
-    this.withUndo(() => {
-      const meta = this.requireMeta();
-      this.repo.saveMeta({
-        ...meta,
-        notifyEnabled: settings.notifyEnabled
-      });
-    });
   }
 
   saveOpeningCash(cents: number): void {
@@ -418,12 +391,10 @@ export class WebService {
   exportCsv(): {
     overview: string;
     items: string;
-    holds: string;
     rules: string;
   } {
     const meta = this.requireMeta();
     const items = this.repo.listItems();
-    const holds = this.repo.listHolds();
     const rules = this.repo.listRules();
     const { fromMonth, monthCount } = exportMonthWindow(meta, items);
     const months = buildOverview(
@@ -434,7 +405,7 @@ export class WebService {
       rules,
       this.repo.listCredits()
     );
-    return exportLedgerCsv(meta, months, items, holds, rules);
+    return exportLedgerCsv(meta, months, items, rules);
   }
 
   filePathLabel(): string {
@@ -502,7 +473,7 @@ export class WebService {
     for (const rule of adopted.rules) this.repo.saveRule(rule);
   }
 
-  private snapshot() {
+  private snapshot(): LedgerSnapshot {
     const state = this.repo.dumpState();
     if (!state) throw new Error("ledger meta missing");
     return state;

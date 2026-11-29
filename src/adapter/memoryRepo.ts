@@ -1,6 +1,5 @@
 import type {
   CreditMarker,
-  HoldItem,
   LedgerMeta,
   LineItem,
   RecurringRule
@@ -15,7 +14,6 @@ export type LedgerState = {
   meta: LedgerMeta;
   rules: RecurringRule[];
   items: LineItem[];
-  holds: HoldItem[];
   markers: CreditMarker[];
 };
 
@@ -23,7 +21,6 @@ export class MemoryRepo {
   private meta: LedgerMeta | null = null;
   private rules: RecurringRule[] = [];
   private items: LineItem[] = [];
-  private holds: HoldItem[] = [];
   private markers: CreditMarker[] = [];
   private undo: UndoLanes = emptyUndoLanes();
 
@@ -31,7 +28,6 @@ export class MemoryRepo {
     this.meta = null;
     this.rules = [];
     this.items = [];
-    this.holds = [];
     this.markers = [];
     this.undo = emptyUndoLanes();
   }
@@ -40,7 +36,6 @@ export class MemoryRepo {
     this.meta = structuredClone(state.meta);
     this.rules = structuredClone(state.rules);
     this.items = structuredClone(state.items);
-    this.holds = structuredClone(state.holds);
     this.markers = structuredClone(state.markers);
     this.undo = structuredClone(undo);
   }
@@ -98,24 +93,12 @@ export class MemoryRepo {
     this.markers = this.markers.filter((row) => row.id !== id);
   }
 
-  listHolds(): HoldItem[] {
-    return structuredClone(this.holds);
-  }
-
-  upsertHold(hold: HoldItem): void {
-    const idx = this.holds.findIndex((row) => row.id === hold.id);
-    const copy = structuredClone(hold);
-    if (idx >= 0) this.holds[idx] = copy;
-    else this.holds.push(copy);
-  }
-
   dumpState(): LedgerState | null {
     if (!this.meta) return null;
     return {
       meta: structuredClone(this.meta),
       rules: structuredClone(this.rules),
       items: structuredClone(this.items),
-      holds: structuredClone(this.holds),
       markers: structuredClone(this.markers)
     };
   }
@@ -132,7 +115,6 @@ export class MemoryRepo {
     this.meta = structuredClone(state.meta);
     this.rules = structuredClone(state.rules);
     this.items = structuredClone(state.items);
-    this.holds = structuredClone(state.holds);
     this.markers = structuredClone(state.markers);
   }
 

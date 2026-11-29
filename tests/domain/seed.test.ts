@@ -19,19 +19,5 @@ describe("buildSeedState", () => {
       0,
       0
     ]);
-    expect(state.holds).toHaveLength(2);
-    expect(state.holds).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          name: "出差报销",
-          amountCents: yuanToCents(3000)
-        }),
-        expect.objectContaining({
-          name: "奖学金",
-          amountCents: yuanToCents(8000),
-          note: "还款"
-        })
-      ])
-    );
   });
 });
