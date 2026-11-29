@@ -190,6 +190,11 @@ export function BoardPage({
               条目
             </button>
           ) : null}
+          {onOpenSettings ? (
+            <button type="button" className="nav-link" onClick={onOpenSettings}>
+              设置
+            </button>
+          ) : null}
         </div>
         <nav className="board-page__nav">
           {onUndo ? (
@@ -212,11 +217,6 @@ export function BoardPage({
               aria-label="反回撤"
             >
               <RedoIcon />
-            </button>
-          ) : null}
-          {onOpenSettings ? (
-            <button type="button" className="nav-link" onClick={onOpenSettings}>
-              设置
             </button>
           ) : null}
         </nav>

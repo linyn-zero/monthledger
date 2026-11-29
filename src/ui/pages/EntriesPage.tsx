@@ -1571,14 +1571,12 @@ export function EntriesPage({
           <button type="button" className="nav-link" onClick={onOpenBoard}>
             台账
           </button>
-        </div>
-        <nav className="entries-page__nav">
           {onOpenSettings ? (
             <button type="button" className="nav-link" onClick={onOpenSettings}>
               设置
             </button>
           ) : null}
-        </nav>
+        </div>
       </header>
       {error ? <p className="entries-page__error">{error}</p> : null}
       <div className="ledger-toolbar">
