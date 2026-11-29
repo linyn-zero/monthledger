@@ -330,6 +330,39 @@ export class WebService {
     });
   }
 
+  saveSetupFields(input: {
+    startMonth: YearMonth;
+    openingCashCents: number;
+    openingDebtCents: number;
+  }): void {
+    if (!/^\d{4}-\d{2}$/.test(input.startMonth)) {
+      throw new Error("起始月格式应为 YYYY-MM");
+    }
+    if (!Number.isInteger(input.openingCashCents)) {
+      throw new Error("当前现金须为数字");
+    }
+    if (!Number.isInteger(input.openingDebtCents) || input.openingDebtCents < 0) {
+      throw new Error("当前负债须为非负数字");
+    }
+    const meta = this.requireMeta();
+    if (
+      meta.startMonth === input.startMonth &&
+      meta.openingCashCents === input.openingCashCents &&
+      meta.openingDebtCents === input.openingDebtCents
+    ) {
+      return;
+    }
+    this.withUndo(() => {
+      this.repo.saveMeta({
+        ...meta,
+        startMonth: input.startMonth,
+        openingCashCents: input.openingCashCents,
+        openingDebtCents: input.openingDebtCents
+      });
+      this.adoptStoredOpeningDebt();
+    });
+  }
+
   listCredits(): CreditMarker[] {
     return this.repo.listCredits();
   }

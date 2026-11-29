@@ -1,3 +1,5 @@
+import type { HandlePermissionState } from "./restorePermission";
+
 const DB_NAME = "monthledger";
 const STORE = "handles";
 const KEY = "current";
@@ -50,20 +52,34 @@ export async function clearFileHandle(): Promise<void> {
   db.close();
 }
 
+type PermissionCapableHandle = FileSystemFileHandle & {
+  queryPermission?: (o: { mode: "readwrite" }) => Promise<PermissionState>;
+  requestPermission?: (o: { mode: "readwrite" }) => Promise<PermissionState>;
+};
+
+const READWRITE = { mode: "readwrite" as const };
+
+/** Query only — safe during boot (no user gesture). */
+export async function queryReadWritePermission(
+  handle: FileSystemFileHandle
+): Promise<HandlePermissionState> {
+  const anyHandle = handle as PermissionCapableHandle;
+  if (!anyHandle.queryPermission) return "unknown";
+  const state = await anyHandle.queryPermission(READWRITE);
+  if (state === "granted" || state === "prompt" || state === "denied") return state;
+  return "unknown";
+}
+
+/** May call requestPermission — only from a user gesture (click / picker). */
 export async function ensureReadWritePermission(
   handle: FileSystemFileHandle
 ): Promise<boolean> {
-  const opts = { mode: "readwrite" as const };
-  // FileSystemHandlePermissionDescriptor
-  const anyHandle = handle as FileSystemFileHandle & {
-    queryPermission?: (o: { mode: "readwrite" }) => Promise<PermissionState>;
-    requestPermission?: (o: { mode: "readwrite" }) => Promise<PermissionState>;
-  };
+  const anyHandle = handle as PermissionCapableHandle;
   if (anyHandle.queryPermission) {
-    let state = await anyHandle.queryPermission(opts);
+    let state = await anyHandle.queryPermission(READWRITE);
     if (state === "granted") return true;
     if (anyHandle.requestPermission) {
-      state = await anyHandle.requestPermission(opts);
+      state = await anyHandle.requestPermission(READWRITE);
       return state === "granted";
     }
   }

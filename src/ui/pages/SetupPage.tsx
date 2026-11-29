@@ -1,6 +1,7 @@
 ﻿import { useState } from "react";
 import { yuanToCents } from "../../domain/money";
 import type { YearMonth } from "../../domain/types";
+import { SiteFooter } from "../components/SiteFooter";
 
 export type SetupPageProps = {
   onComplete: () => void;
@@ -96,6 +97,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
           进入台账
         </button>
       </form>
+      <SiteFooter />
     </div>
   );
 }

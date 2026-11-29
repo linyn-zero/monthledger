@@ -9,6 +9,10 @@ import type {
   RuleDeleteMonth
 } from "../domain/types";
 import {
+  clearFileHandle,
+  ensureReadWritePermission
+} from "../fileStore/handleIdb";
+import {
   pickOpenLedgerFile,
   pickSaveLedgerFile,
   readDocument,
@@ -17,6 +21,12 @@ import {
 } from "../fileStore/io";
 import { bodyFromDoc, emptyUndo } from "../fileStore/types";
 import { WebService } from "./webService";
+
+/** Where boot / resume should send the UI. */
+export type BootDestination =
+  | { page: "picker"; resumeFileName?: string }
+  | { page: "setup" }
+  | { page: "board" };
 
 export type LedgerApi = {
   needsSetup: () => Promise<boolean>;
@@ -55,6 +65,11 @@ export type LedgerApi = {
   deleteRule: (ruleId: string, keepMonths: string[]) => Promise<void>;
   setup: (meta: LedgerMeta) => Promise<void>;
   saveOpeningCash: (cents: number) => Promise<void>;
+  saveSetupFields: (input: {
+    startMonth: string;
+    openingCashCents: number;
+    openingDebtCents: number;
+  }) => Promise<void>;
   exportCsv: () => Promise<{
     overview: string;
     items: string;
@@ -77,6 +92,8 @@ const DEBOUNCE_MS = 500;
 export class LedgerSession {
   readonly service = new WebService();
   private handle: FileSystemFileHandle | null = null;
+  /** Stored handle waiting for a user click to re-request permission. */
+  private resumeHandle: FileSystemFileHandle | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private dirty = false;
   private saveErrorListener: ((message: string) => void) | null = null;
@@ -144,29 +161,58 @@ export class LedgerSession {
     return this.service.needsSetup() ? "setup" : "board";
   }
 
-  async tryRestore(): Promise<"setup" | "board" | "picker"> {
-    const handle = await tryRestoreHandle();
-    if (!handle) return "picker";
+  private async openWithHandle(
+    handle: FileSystemFileHandle
+  ): Promise<"setup" | "board"> {
+    const doc = await readDocument(handle);
+    await this.bindHandle(handle);
+    this.dirty = false;
+    this.resumeHandle = null;
+    return this.applyDoc(doc);
+  }
+
+  async tryRestore(): Promise<BootDestination> {
+    const result = await tryRestoreHandle();
+    if (result.status === "none") return { page: "picker" };
+    if (result.status === "needs-gesture") {
+      this.resumeHandle = result.handle;
+      return { page: "picker", resumeFileName: result.fileName };
+    }
     try {
-      const doc = await readDocument(handle);
-      await this.bindHandle(handle);
-      this.dirty = false;
-      return this.applyDoc(doc);
+      const page = await this.openWithHandle(result.handle);
+      return { page };
     } catch {
-      return "picker";
+      return { page: "picker" };
+    }
+  }
+
+  /** Call from a click on「继续上次账本」so requestPermission has a user gesture. */
+  async resumeLastFile(): Promise<BootDestination> {
+    const handle = this.resumeHandle;
+    if (!handle) return { page: "picker" };
+    const ok = await ensureReadWritePermission(handle);
+    if (!ok) {
+      await clearFileHandle();
+      this.resumeHandle = null;
+      return { page: "picker" };
+    }
+    try {
+      const page = await this.openWithHandle(handle);
+      return { page };
+    } catch {
+      return { page: "picker", resumeFileName: handle.name };
     }
   }
 
   async openExisting(): Promise<"setup" | "board"> {
     const handle = await pickOpenLedgerFile();
-    const doc = await readDocument(handle);
-    await this.bindHandle(handle);
-    this.dirty = false;
-    return this.applyDoc(doc);
+    this.resumeHandle = null;
+    return this.openWithHandle(handle);
   }
 
   async createNew(): Promise<"setup"> {
     const handle = await pickSaveLedgerFile();
+    this.resumeHandle = null;
     await this.bindHandle(handle);
     this.service.startEmpty();
     this.dirty = true;
@@ -205,6 +251,7 @@ export class LedgerSession {
         await self.flushSave();
       },
       saveOpeningCash: async (c) => svc.saveOpeningCash(c),
+      saveSetupFields: async (input) => svc.saveSetupFields(input),
       exportCsv: async () => svc.exportCsv(),
       exportCsvToDir: async () => {
         const csv = svc.exportCsv();
