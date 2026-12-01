@@ -34,7 +34,6 @@ export function SettingsPage({
   const [debtCents, setDebtCents] = useState<number | null>(null);
   const [startMonthSaved, setStartMonthSaved] = useState<YearMonth | null>(null);
   const [cashYuan, setCashYuan] = useState("");
-  const [debtYuan, setDebtYuan] = useState("");
   const [startMonth, setStartMonth] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -53,7 +52,6 @@ export function SettingsPage({
         setDebtCents(meta.openingDebtCents);
         setStartMonthSaved(meta.startMonth);
         setCashYuan(formatYuanFromCents(meta.openingCashCents));
-        setDebtYuan(formatYuanFromCents(meta.openingDebtCents));
         setStartMonth(meta.startMonth);
         setDbPath(path);
         setError(null);
@@ -71,19 +69,17 @@ export function SettingsPage({
 
   function restoreFields() {
     if (cashCents != null) setCashYuan(formatYuanFromCents(cashCents));
-    if (debtCents != null) setDebtYuan(formatYuanFromCents(debtCents));
     if (startMonthSaved != null) setStartMonth(startMonthSaved);
   }
 
   async function saveFields() {
     const cash = parseYuan(cashYuan);
-    const debt = parseYuan(debtYuan);
     if (cash == null) {
-      setError("当前现金须为数字");
+      setError("初始现金须为数字");
       return;
     }
-    if (debt == null || debt < 0) {
-      setError("当前负债须为非负数字");
+    if (debtCents == null || debtCents < 0) {
+      setError("账本负债数据无效");
       return;
     }
     if (!/^\d{4}-\d{2}$/.test(startMonth)) {
@@ -92,14 +88,11 @@ export function SettingsPage({
     }
     if (
       cashCents != null &&
-      debtCents != null &&
       startMonthSaved != null &&
       cash === cashCents &&
-      debt === debtCents &&
       startMonth === startMonthSaved
     ) {
       setCashYuan(formatYuanFromCents(cash));
-      setDebtYuan(formatYuanFromCents(debt));
       setError(null);
       return;
     }
@@ -107,14 +100,13 @@ export function SettingsPage({
       await window.ledgerApi.saveSetupFields({
         startMonth: startMonth as YearMonth,
         openingCashCents: cash,
-        openingDebtCents: debt
+        openingDebtCents: debtCents
       });
       const meta = await window.ledgerApi.getMeta();
       setCashCents(meta.openingCashCents);
       setDebtCents(meta.openingDebtCents);
       setStartMonthSaved(meta.startMonth);
       setCashYuan(formatYuanFromCents(meta.openingCashCents));
-      setDebtYuan(formatYuanFromCents(meta.openingDebtCents));
       setStartMonth(meta.startMonth);
       setError(null);
       onLedgerMutated?.();
@@ -193,21 +185,10 @@ export function SettingsPage({
         >
           <h2 className="settings-page__heading">初始设置</h2>
           <label>
-            当前现金
+            初始现金
             <input
               value={cashYuan}
               onChange={(e) => setCashYuan(e.target.value)}
-              onFocus={(e) => e.currentTarget.select()}
-              onBlur={fieldBlur}
-              onKeyDown={fieldKeyDown}
-              inputMode="decimal"
-            />
-          </label>
-          <label>
-            当前负债
-            <input
-              value={debtYuan}
-              onChange={(e) => setDebtYuan(e.target.value)}
               onFocus={(e) => e.currentTarget.select()}
               onBlur={fieldBlur}
               onKeyDown={fieldKeyDown}
