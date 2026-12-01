@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addMonths } from "../../src/domain/calendar";
 import {
+  bundleExportCsv,
   exportLedgerCsv,
   exportMonthWindow
 } from "../../src/domain/exportCsv";
@@ -93,6 +94,20 @@ describe("exportLedgerCsv", () => {
     const months = buildOverview(meta, items, "2026-09", 1);
     const csv = exportLedgerCsv(meta, months, items, rules);
     expect(csv.items).toContain('"房租,市区"');
+  });
+});
+
+describe("bundleExportCsv", () => {
+  it("puts a single BOM at the file start so Excel reads Chinese", () => {
+    const months = buildOverview(meta, items, "2026-09", 1);
+    const parts = exportLedgerCsv(meta, months, items, rules);
+    const bundled = bundleExportCsv(parts);
+    expect(bundled.startsWith("\uFEFF")).toBe(true);
+    expect(bundled.indexOf("\uFEFF")).toBe(0);
+    expect(bundled.indexOf("\uFEFF", 1)).toBe(-1);
+    expect(bundled).toContain("# overview\n月份,月初");
+    expect(bundled).toContain("实验室工资");
+    expect(bundled).toContain("房租");
   });
 });
 

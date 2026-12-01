@@ -1,7 +1,12 @@
 import { compareYearMonth } from "./calendar";
 import { expectedDateForSchedule } from "./commands";
-import { displayCents } from "./formulas";
+import { displayCents, effectiveSpreadDaily } from "./formulas";
 import type { LineItem, RecurringRule, YearMonth } from "./types";
+
+/** Child-row date cell: everyday when the line overrides or inherits the rule default. */
+export function cashflowChildSpreadOn(rule: RecurringRule, line: LineItem): boolean {
+  return effectiveSpreadDaily(line, rule);
+}
 
 export function cashflowDateDiffers(rule: RecurringRule, line: LineItem): boolean {
   const month = line.month;

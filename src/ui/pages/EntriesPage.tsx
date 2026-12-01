@@ -19,6 +19,7 @@ import {
   creditRemainingCents
 } from "../../domain/credit";
 import { creditUi } from "../creditCopy";
+import { cashflowChildSpreadOn } from "../../domain/cashflowMonth";
 import {
   cashflowsInRange,
   creditsInRange,
@@ -622,7 +623,8 @@ function FlowPaper({
   async function saveChild(
     month: YearMonth,
     amountRaw: string,
-    dateRaw: string
+    dateRaw: string,
+    spreadPatch?: boolean | null
   ) {
     if (!rule) return;
     const amountCents = parseYuan(amountRaw);
@@ -636,16 +638,31 @@ function FlowPaper({
     }
     const existing = items.find((row) => row.ruleId === rule.id && row.month === month);
     const defaultDate = expectedDateForSchedule(month, rule.schedule);
-    const nextDate = dateRaw || defaultDate;
+    const nextSpread =
+      spreadPatch !== undefined
+        ? spreadPatch
+        : (existing?.spreadDaily ?? null);
+    const nextDate =
+      nextSpread === true || (nextSpread == null && rule.spreadDaily)
+        ? null
+        : dateRaw || defaultDate;
     if (
       existing &&
       amountCents === displayCents(existing) &&
-      (dateRaw || "") === (existing.expectedDate ?? "")
+      (nextDate ?? "") === (existing.expectedDate ?? "") &&
+      nextSpread === existing.spreadDaily
     ) {
       return;
     }
     const amountDiffers = amountCents !== rule.amountCents;
-    const dateDiffers = Boolean(dateRaw) && dateRaw !== defaultDate;
+    const spreadMatchesRule =
+      nextSpread == null || nextSpread === rule.spreadDaily;
+    const effectiveEveryday =
+      nextSpread === true || (nextSpread == null && rule.spreadDaily);
+    const dateMatchesRule = effectiveEveryday
+      ? true
+      : (nextDate ?? null) === (defaultDate ?? null);
+    const dateDiffers = !spreadMatchesRule || !dateMatchesRule;
     try {
       if (existing && !amountDiffers && !dateDiffers) {
         await window.ledgerApi.saveLine({
@@ -653,6 +670,7 @@ function FlowPaper({
           plannedCents: rule.amountCents,
           actualCents: existing.status === "confirmed" ? rule.amountCents : null,
           expectedDate: nextDate,
+          spreadDaily: nextSpread,
           userOverridden: false
         });
       } else if (existing) {
@@ -661,6 +679,7 @@ function FlowPaper({
           plannedCents: amountCents,
           actualCents: existing.status === "confirmed" ? amountCents : null,
           expectedDate: nextDate,
+          spreadDaily: nextSpread,
           userOverridden: true
         });
       } else {
@@ -679,7 +698,7 @@ function FlowPaper({
           userOverridden: true,
           creditId: null,
           creditRole: null,
-          spreadDaily: null
+          spreadDaily: nextSpread
         });
       }
       setChildAmount("");
@@ -849,8 +868,13 @@ function FlowPaper({
                     key={line.id}
                     rule={rule}
                     line={line}
-                    onSave={(amountRaw, dateRaw) =>
-                      void saveChild(line.month as YearMonth, amountRaw, dateRaw)
+                    onSave={(amountRaw, dateRaw, spreadDaily) =>
+                      void saveChild(
+                        line.month as YearMonth,
+                        amountRaw,
+                        dateRaw,
+                        spreadDaily
+                      )
                     }
                     onConfirmSaved={onSaved}
                     onConfirmError={onError}
@@ -885,7 +909,7 @@ function ChildRow({
 }: {
   rule: RecurringRule;
   line: LineItem;
-  onSave: (amount: string, date: string) => void;
+  onSave: (amount: string, date: string, spreadDaily?: boolean | null) => void;
   onConfirmSaved: () => void;
   onConfirmError: (message: string | null) => void;
 }) {
@@ -894,6 +918,7 @@ function ChildRow({
   const [editingAmount, setEditingAmount] = useState(false);
   const [date, setDate] = useState(line.expectedDate ?? "");
   const amountValue = editingAmount ? amount : shownAmount;
+  const spreadOn = cashflowChildSpreadOn(rule, line);
 
   useEffect(() => {
     setDate(line.expectedDate ?? "");
@@ -906,7 +931,9 @@ function ChildRow({
           name={`${rule.name}${line.month}月份`}
           value={line.month}
           mode="single"
-          onChange={(from) => onSave(amountValue, date.startsWith(from) ? date : "")}
+          onChange={(from) =>
+            onSave(amountValue, date.startsWith(from) ? date : "", line.spreadDaily)
+          }
         />
       </KidField>
       <KidField>
@@ -926,7 +953,7 @@ function ChildRow({
           onBlur={() => {
             const next = editingAmount ? amount : shownAmount;
             setEditingAmount(false);
-            onSave(next, date);
+            onSave(next, date, line.spreadDaily);
           }}
         />
       </KidField>
@@ -934,14 +961,17 @@ function ChildRow({
         <EntryDateField
           name={`${rule.name}${line.month}`}
           month={line.month ?? rule.startMonth}
-          date={date || null}
+          date={spreadOn ? null : date || null}
           allowEveryday
-          spreadOn={line.spreadDaily === true}
+          spreadOn={spreadOn}
           onChange={(iso) => {
             setDate(iso);
-            onSave(amountValue, iso);
+            onSave(amountValue, iso, rule.spreadDaily ? false : null);
           }}
-          onEveryday={() => onSave(amountValue, "")}
+          onEveryday={() => {
+            setDate("");
+            onSave(amountValue, "", rule.spreadDaily ? null : true);
+          }}
         />
       </KidField>
       <PaperConfirm

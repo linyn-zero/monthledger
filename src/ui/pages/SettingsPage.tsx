@@ -7,6 +7,7 @@ import { SiteFooter } from "../components/SiteFooter";
 export type SettingsPageProps = {
   onBack: () => void;
   onOpenEntries?: () => void;
+  onCreateLedger?: () => void;
   onPickLedgerFile?: () => void;
   reloadNonce?: number;
   onLedgerMutated?: () => void;
@@ -23,6 +24,7 @@ function parseYuan(raw: string): number | null {
 export function SettingsPage({
   onBack,
   onOpenEntries,
+  onCreateLedger,
   onPickLedgerFile,
   reloadNonce,
   onLedgerMutated
@@ -142,9 +144,11 @@ export function SettingsPage({
     void saveFields();
   }
 
-  async function exportCsv() {
+  async function runExport(
+    action: () => Promise<{ ok: boolean; cancelled?: boolean; dir?: string }>
+  ) {
     try {
-      const result = await window.ledgerApi.exportCsvToDir();
+      const result = await action();
       if (result.cancelled) return;
       if (!result.ok) {
         setError("导出失败");
@@ -226,23 +230,47 @@ export function SettingsPage({
         <section className="settings-page__panel">
           <h2 className="settings-page__heading">数据文件</h2>
           <p className="settings-page__path">{dbPath}</p>
-          <div className="settings-page__actions">
-            {onPickLedgerFile ? (
-              <button
-                type="button"
-                className="settings-page__export"
-                onClick={onPickLedgerFile}
-              >
-                选择账本文件
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="settings-page__export"
-              onClick={() => void exportCsv()}
-            >
-              导出 CSV
-            </button>
+          <div className="settings-page__file-pad" role="group" aria-label="账本文件操作">
+            <div className="settings-page__file-block">
+              <p className="settings-page__file-kicker">打开</p>
+              <div className="settings-page__file-grid">
+                <button
+                  type="button"
+                  className="settings-page__file-btn settings-page__file-btn--solid"
+                  disabled={!onCreateLedger}
+                  onClick={() => onCreateLedger?.()}
+                >
+                  新建账本
+                </button>
+                <button
+                  type="button"
+                  className="settings-page__file-btn settings-page__file-btn--solid"
+                  disabled={!onPickLedgerFile}
+                  onClick={() => onPickLedgerFile?.()}
+                >
+                  选择账本文件
+                </button>
+              </div>
+            </div>
+            <div className="settings-page__file-block">
+              <p className="settings-page__file-kicker">备份</p>
+              <div className="settings-page__file-grid">
+                <button
+                  type="button"
+                  className="settings-page__file-btn settings-page__file-btn--ghost"
+                  onClick={() => void runExport(() => window.ledgerApi.exportLedgerFile())}
+                >
+                  导出账本文件
+                </button>
+                <button
+                  type="button"
+                  className="settings-page__file-btn settings-page__file-btn--ghost"
+                  onClick={() => void runExport(() => window.ledgerApi.exportCsvToDir())}
+                >
+                  导出 CSV 文件
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       </SideLayout>

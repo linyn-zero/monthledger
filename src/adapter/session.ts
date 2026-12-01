@@ -1,4 +1,5 @@
 import type { ManualLineInput } from "../domain/commands";
+import { bundleExportCsv } from "../domain/exportCsv";
 import type { MonthSnapshot } from "../domain/formulas";
 import type {
   CreditDirection,
@@ -19,7 +20,12 @@ import {
   tryRestoreHandle,
   writeDocument
 } from "../fileStore/io";
-import { bodyFromDoc, emptyUndo } from "../fileStore/types";
+import {
+  bodyFromDoc,
+  emptyUndo,
+  FILE_EXTENSION,
+  serializeDocument
+} from "../fileStore/types";
 import { WebService } from "./webService";
 
 /** Where boot / resume should send the UI. */
@@ -79,6 +85,10 @@ export type LedgerApi = {
     ok: boolean;
     cancelled?: boolean;
     dir?: string;
+  }>;
+  exportLedgerFile: () => Promise<{
+    ok: boolean;
+    cancelled?: boolean;
   }>;
   saveUndoLimit: (limit: number) => Promise<void>;
   undo: () => Promise<boolean>;
@@ -254,22 +264,34 @@ export class LedgerSession {
       saveSetupFields: async (input) => svc.saveSetupFields(input),
       exportCsv: async () => svc.exportCsv(),
       exportCsvToDir: async () => {
-        const csv = svc.exportCsv();
-        const blob = new Blob(
-          [
-            "# overview\n",
-            csv.overview,
-            "\n# items\n",
-            csv.items,
-            "\n# rules\n",
-            csv.rules
-          ],
-          { type: "text/csv;charset=utf-8" }
-        );
+        const text = bundleExportCsv(svc.exportCsv());
+        const blob = new Blob([text], {
+          type: "text/csv;charset=utf-8"
+        });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
         a.download = "shouzhi-export.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+        return { ok: true };
+      },
+      exportLedgerFile: async () => {
+        await self.flushSave();
+        const dump = svc.dumpForPersist();
+        if (!dump) throw new Error("账本尚未完成首次设置");
+        const text = serializeDocument(dump.body, dump.undo);
+        const blob = new Blob([text], {
+          type: "application/json;charset=utf-8"
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const label = svc.filePathLabel();
+        a.download =
+          label.endsWith(FILE_EXTENSION) && !label.startsWith("（")
+            ? label.split(/[/\\]/).pop() ?? `backup${FILE_EXTENSION}`
+            : `backup${FILE_EXTENSION}`;
         a.click();
         URL.revokeObjectURL(url);
         return { ok: true };

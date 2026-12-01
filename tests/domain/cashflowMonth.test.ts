@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { cashflowExceptionMonths } from "../../src/domain/cashflowMonth";
+import {
+  cashflowChildSpreadOn,
+  cashflowExceptionMonths
+} from "../../src/domain/cashflowMonth";
 import type { LineItem, RecurringRule } from "../../src/domain/types";
 
 const rule: RecurringRule = {
@@ -61,5 +64,33 @@ describe("cashflowExceptionMonths", () => {
       row("2026-11", 180_000, null, "2026-11-05")
     ];
     expect(cashflowExceptionMonths(rule, items)).toEqual(["2026-10", "2026-11"]);
+  });
+});
+
+describe("cashflowChildSpreadOn", () => {
+  it("shows everyday for every child that inherits a rule-level everyday default", () => {
+    const living: RecurringRule = {
+      ...rule,
+      id: "rule-living",
+      name: "生活费",
+      amountCents: 300_000,
+      schedule: { type: "unknown_day" },
+      spreadDaily: true
+    };
+    const children: LineItem[] = [
+      { ...row("2026-09", 226_000), ruleId: living.id, spreadDaily: true },
+      { ...row("2026-10", 294_300), ruleId: living.id, spreadDaily: true },
+      { ...row("2026-11", 300_000), ruleId: living.id, spreadDaily: null },
+      { ...row("2026-12", 300_000), ruleId: living.id, spreadDaily: null }
+    ];
+
+    expect(children.map((line) => cashflowChildSpreadOn(living, line))).toEqual([
+      true,
+      true,
+      true,
+      true
+    ]);
+    // The buggy `line.spreadDaily === true` check only lit two rows.
+    expect(children.filter((line) => line.spreadDaily === true)).toHaveLength(2);
   });
 });

@@ -10,6 +10,27 @@ import type {
 
 const BOM = "\uFEFF";
 
+function stripBom(text: string): string {
+  return text.startsWith(BOM) ? text.slice(BOM.length) : text;
+}
+
+/** One downloadable CSV: single leading BOM (Excel), then sectioned tables. */
+export function bundleExportCsv(parts: {
+  overview: string;
+  items: string;
+  rules: string;
+}): string {
+  return [
+    BOM,
+    "# overview\n",
+    stripBom(parts.overview),
+    "\n# items\n",
+    stripBom(parts.items),
+    "\n# rules\n",
+    stripBom(parts.rules)
+  ].join("");
+}
+
 export function exportMonthWindow(
   meta: LedgerMeta,
   items: LineItem[]

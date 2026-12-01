@@ -241,6 +241,7 @@ export function App({ session }: AppProps) {
         <SettingsPage
           onBack={() => setPage("board")}
           onOpenEntries={openEntries}
+          onCreateLedger={() => void onCreate()}
           onPickLedgerFile={() => void onPickLedgerFile()}
           reloadNonce={ledgerEpoch}
           onLedgerMutated={onLedgerMutated}
